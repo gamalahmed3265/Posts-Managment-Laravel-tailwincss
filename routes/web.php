@@ -1,24 +1,50 @@
 <?php
 
+use App\Http\Controllers\ImageUpload;
+use App\Http\Controllers\ImageUploadController;
 use App\Http\Controllers\PhoneController;
 use App\Http\Controllers\PostController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserProfileController;
+use App\Http\Middleware\CheckUser;
+use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 
 Route::get('/', function () {
-    return view('pages.welcome');
-});   
+    return Inertia::render('Welcome', [
+        'canLogin' => Route::has('login'),
+        'canRegister' => Route::has('register'),
+        'laravelVersion' => Application::VERSION,
+        'phpVersion' => PHP_VERSION,
+    ]);
+});
 
-// Route::controller(PostsController::class)->group(function () {
-//     Route::get('/posts', 'index')->name('posts.index');
-//     Route::get('/posts/create', 'createPost')->name('posts.create');
-//     Route::post('/posts/insert', 'insertPost')->name('posts.insert');
-//     Route::get('/posts/{id}/edit', 'editPost')->name('posts.edit');
-//     Route::post('/posts/{id}/update', 'updatePost')->name('posts.update');
-//     Route::get('/posts/{id}', 'deletePost')->name('posts.delete');
-//     Route::get('/posts/delete/all', 'deleteAllPost')->name('posts.delete-all');
-// });
+
+Route::prefix('imgs')
+    ->name('imgs.')
+    ->controller(ImageUploadController::class)
+    ->group(function () {
+
+        Route::get('/', action: 'index')->name('index');
+        Route::get('/upload', 'create')->name('upload.form');
+        Route::post('/upload-image', 'store')->name('image.upload');
+
+    });
+
+Route::get('/dashboard', function () {
+    return Inertia::render('Dashboard');
+})->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
 
 Route::prefix('users')
     ->name('users.')
@@ -69,9 +95,19 @@ Route::prefix('posts')
         Route::patch('{post}', 'update');
         Route::delete('{post}', 'destroy')->name('destroy');
         Route::delete('{post}/force-delete', 'forceDestroy')->name('forceDestroy');
-    });
+    })->middleware('check.user');
 
 Route::get("user-profile",UserProfileController::class,);
 
 
 Route::resource("phone",PhoneController::class);
+
+Route::get('/test-email', function () {
+    Mail::raw('Test email from Laravel', function ($message) {
+        $message->to('test@example.com')
+                ->subject('Test Email');
+    });
+    return 'Email sent';
+});
+
+require __DIR__.'/auth.php';

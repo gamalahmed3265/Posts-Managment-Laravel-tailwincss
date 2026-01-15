@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Mail\WelcomeUser;
+use App\Models\User;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +23,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        User::created(function($user){
+            Mail::to($user)->send(new WelcomeUser($user));
+        });
+        Vite::prefetch(concurrency: 3);
     }
 }
